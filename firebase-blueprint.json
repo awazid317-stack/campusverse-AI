@@ -1,0 +1,260 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "User Profile",
+      "description": "Private student account profile containing PII and progression state.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "format": "email", "maxLength": 200 },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "major": { "type": "string", "maxLength": 80 },
+        "year": { "type": "string", "maxLength": 40 },
+        "photoURL": { "type": "string", "maxLength": 500 },
+        "role": { "type": "string", "enum": ["student", "admin"] },
+        "xp": { "type": "integer" },
+        "level": { "type": "integer" },
+        "streakDays": { "type": "integer" },
+        "longestStreak": { "type": "integer" },
+        "lastActiveDate": { "type": "string", "maxLength": 32 },
+        "completedChallenges": { "type": "integer" },
+        "totalTimeMinutes": { "type": "integer" },
+        "totalQuizzes": { "type": "integer" },
+        "totalCorrectAnswers": { "type": "integer" },
+        "totalAnsweredQuestions": { "type": "integer" },
+        "earnedBadges": { "type": "array", "description": "Up to 30 earned badge identifiers" },
+        "dailyChallengesCompleted": { "type": "array", "description": "Up to 30 completed daily challenge keys" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "uid",
+        "email",
+        "displayName",
+        "major",
+        "year",
+        "role",
+        "xp",
+        "level",
+        "streakDays",
+        "longestStreak",
+        "lastActiveDate",
+        "completedChallenges",
+        "totalTimeMinutes",
+        "totalQuizzes",
+        "totalCorrectAnswers",
+        "totalAnsweredQuestions",
+        "earnedBadges",
+        "dailyChallengesCompleted",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "LeaderboardEntry": {
+      "title": "Leaderboard Entry",
+      "description": "Public non-PII ranking projection visible to signed-in students.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "major": { "type": "string", "maxLength": 80 },
+        "xp": { "type": "integer" },
+        "weeklyXp": { "type": "integer" },
+        "level": { "type": "integer" },
+        "streakDays": { "type": "integer" },
+        "avgScore": { "type": "integer" },
+        "quizzesCompleted": { "type": "integer" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "major",
+        "xp",
+        "weeklyXp",
+        "level",
+        "streakDays",
+        "avgScore",
+        "quizzesCompleted",
+        "updatedAt"
+      ]
+    },
+    "QuizAttempt": {
+      "title": "Quiz Attempt",
+      "description": "Completed exam arena or quiz battle attempt owned by a student.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "subject": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "topic": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "difficulty": { "type": "string", "enum": ["Beginner", "Intermediate", "Advanced"] },
+        "format": { "type": "string", "maxLength": 40 },
+        "mode": { "type": "string", "enum": ["live", "demo"] },
+        "modelId": { "type": "string", "maxLength": 80 },
+        "totalQuestions": { "type": "integer" },
+        "correctCount": { "type": "integer" },
+        "scorePercent": { "type": "integer" },
+        "xpEarned": { "type": "integer" },
+        "durationSeconds": { "type": "integer" },
+        "isBattle": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "userId",
+        "subject",
+        "topic",
+        "difficulty",
+        "format",
+        "mode",
+        "modelId",
+        "totalQuestions",
+        "correctCount",
+        "scorePercent",
+        "xpEarned",
+        "durationSeconds",
+        "isBattle",
+        "createdAt"
+      ]
+    },
+    "TopicMastery": {
+      "title": "Topic Mastery",
+      "description": "Per-topic adaptive learning performance record owned by a student.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "subject": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "topic": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "attempts": { "type": "integer" },
+        "totalQuestions": { "type": "integer" },
+        "totalCorrect": { "type": "integer" },
+        "accuracyPercent": { "type": "integer" },
+        "previousAccuracy": { "type": "integer" },
+        "recommendedDifficulty": { "type": "string", "enum": ["Beginner", "Intermediate", "Advanced"] },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "userId",
+        "subject",
+        "topic",
+        "attempts",
+        "totalQuestions",
+        "totalCorrect",
+        "accuracyPercent",
+        "previousAccuracy",
+        "recommendedDifficulty",
+        "updatedAt"
+      ]
+    },
+    "CodingSubmission": {
+      "title": "Coding Submission",
+      "description": "Student coding lab submission and static AI evaluation summary.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "problemTitle": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "topic": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "difficulty": { "type": "string", "enum": ["Beginner", "Intermediate", "Advanced"] },
+        "language": { "type": "string", "enum": ["Python", "C++", "Java"] },
+        "code": { "type": "string", "maxLength": 12000 },
+        "mode": { "type": "string", "enum": ["live", "demo"] },
+        "passedTests": { "type": "integer" },
+        "totalTests": { "type": "integer" },
+        "feedbackSummary": { "type": "string", "maxLength": 1200 },
+        "xpEarned": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "userId",
+        "problemTitle",
+        "topic",
+        "difficulty",
+        "language",
+        "code",
+        "mode",
+        "passedTests",
+        "totalTests",
+        "feedbackSummary",
+        "xpEarned",
+        "createdAt"
+      ]
+    },
+    "CampusDocument": {
+      "title": "Campus Knowledge Document",
+      "description": "Verified college document uploaded by administrators to ground the Campus AI Assistant.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "category": { "type": "string", "enum": ["Facilities", "Academics", "Events", "Student Services", "Clubs", "Procedures"] },
+        "content": { "type": "string", "minLength": 10, "maxLength": 6000 },
+        "sourceRef": { "type": "string", "maxLength": 200 },
+        "uploadedBy": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "verified": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "title",
+        "category",
+        "content",
+        "sourceRef",
+        "uploadedBy",
+        "verified",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ActivityEvent": {
+      "title": "Activity Event",
+      "description": "Timeline record of a student's completed learning activity.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "type": { "type": "string", "enum": ["quiz", "coding", "battle", "challenge", "badge"] },
+        "title": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "detail": { "type": "string", "maxLength": 240 },
+        "xpDelta": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "type", "title", "detail", "xpDelta", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/userProfiles/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private student profile documents strictly scoped to owner or verified admin."
+    },
+    "/leaderboard/{userId}": {
+      "schema": { "$ref": "#/entities/LeaderboardEntry" },
+      "description": "Public non-PII leaderboard rankings readable by authenticated users."
+    },
+    "/quizAttempts/{attemptId}": {
+      "schema": { "$ref": "#/entities/QuizAttempt" },
+      "description": "Student quiz attempt history strictly scoped to owner."
+    },
+    "/topicMastery/{masteryId}": {
+      "schema": { "$ref": "#/entities/TopicMastery" },
+      "description": "Adaptive learning mastery records per user and topic."
+    },
+    "/codingSubmissions/{submissionId}": {
+      "schema": { "$ref": "#/entities/CodingSubmission" },
+      "description": "Coding lab submissions and evaluation summaries strictly scoped to owner."
+    },
+    "/campusDocs/{docId}": {
+      "schema": { "$ref": "#/entities/CampusDocument" },
+      "description": "Admin-verified campus knowledge documents grounding the Campus AI Assistant."
+    },
+    "/activityEvents/{eventId}": {
+      "schema": { "$ref": "#/entities/ActivityEvent" },
+      "description": "Student learning activity feed records strictly scoped to owner."
+    }
+  }
+}

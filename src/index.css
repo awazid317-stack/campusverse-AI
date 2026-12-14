@@ -1,0 +1,88 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-display: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "DM Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --color-canvas: #060a14;
+  --color-surface: #0c1322;
+  --color-surface-elevated: #111b2f;
+  --color-hairline: rgba(148, 163, 184, 0.14);
+}
+
+:root {
+  color-scheme: dark;
+}
+
+html,
+body {
+  background-color: #060a14;
+  color: #f1f5f9;
+  font-family: var(--font-sans);
+  overflow-x: hidden;
+}
+
+h1,
+h2,
+h3,
+h4,
+.font-display {
+  font-family: var(--font-display);
+  text-wrap: balance;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Subtle glassmorphic structural surface (single-elevation depth) */
+.glass-panel {
+  background: linear-gradient(180deg, rgba(16, 25, 44, 0.78) 0%, rgba(11, 18, 33, 0.86) 100%);
+  border: 1px solid rgba(148, 163, 184, 0.14);
+  backdrop-filter: blur(12px);
+}
+
+.glass-panel-subtle {
+  background: rgba(12, 19, 34, 0.65);
+  border: 1px solid rgba(148, 163, 184, 0.1);
+}
+
+/* Soft ambient canvas illumination */
+.campus-backdrop {
+  background-color: #060a14;
+  background-image:
+    radial-gradient(60rem 36rem at 8% -10%, rgba(79, 70, 229, 0.14), transparent 65%),
+    radial-gradient(48rem 32rem at 92% 0%, rgba(34, 211, 238, 0.08), transparent 65%),
+    radial-gradient(40rem 28rem at 50% 100%, rgba(139, 92, 246, 0.07), transparent 70%);
+}
+
+/* Scrollbar refinement for dark mode */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #060a14;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.22);
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(148, 163, 184, 0.36);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

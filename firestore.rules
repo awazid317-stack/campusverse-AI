@@ -1,0 +1,385 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 1: Global Default-Deny Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core Primitives
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'awazid317@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isBoundedString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidStringList(arr, maxLen) {
+      return arr is list && arr.size() <= maxLen && (arr.size() == 0 || (arr[0] is string && arr[0].size() <= 80));
+    }
+
+    // Validation Blueprints
+    function isValidUserProfile(data) {
+      return data.keys().hasAll([
+          'uid', 'email', 'displayName', 'major', 'year', 'role',
+          'xp', 'level', 'streakDays', 'longestStreak', 'lastActiveDate',
+          'completedChallenges', 'totalTimeMinutes', 'totalQuizzes',
+          'totalCorrectAnswers', 'totalAnsweredQuestions',
+          'earnedBadges', 'dailyChallengesCompleted', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'email', 'displayName', 'major', 'year', 'photoURL', 'role',
+          'xp', 'level', 'streakDays', 'longestStreak', 'lastActiveDate',
+          'completedChallenges', 'totalTimeMinutes', 'totalQuizzes',
+          'totalCorrectAnswers', 'totalAnsweredQuestions',
+          'earnedBadges', 'dailyChallengesCompleted', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.uid)
+        && data.uid == request.auth.uid
+        && isBoundedString(data.email, 3, 200)
+        && isBoundedString(data.displayName, 1, 80)
+        && isBoundedString(data.major, 0, 80)
+        && isBoundedString(data.year, 0, 40)
+        && (!('photoURL' in data) || isBoundedString(data.photoURL, 0, 500))
+        && (data.role == 'student' || data.role == 'admin')
+        && data.xp is int && data.xp >= 0 && data.xp <= 10000000
+        && data.level is int && data.level >= 1 && data.level <= 500
+        && data.streakDays is int && data.streakDays >= 0 && data.streakDays <= 5000
+        && data.longestStreak is int && data.longestStreak >= 0 && data.longestStreak <= 5000
+        && isBoundedString(data.lastActiveDate, 0, 32)
+        && data.completedChallenges is int && data.completedChallenges >= 0 && data.completedChallenges <= 100000
+        && data.totalTimeMinutes is int && data.totalTimeMinutes >= 0 && data.totalTimeMinutes <= 10000000
+        && data.totalQuizzes is int && data.totalQuizzes >= 0 && data.totalQuizzes <= 100000
+        && data.totalCorrectAnswers is int && data.totalCorrectAnswers >= 0 && data.totalCorrectAnswers <= 1000000
+        && data.totalAnsweredQuestions is int && data.totalAnsweredQuestions >= 0 && data.totalAnsweredQuestions <= 1000000
+        && isValidStringList(data.earnedBadges, 30)
+        && isValidStringList(data.dailyChallengesCompleted, 30)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidLeaderboardEntry(data) {
+      return data.keys().hasAll([
+          'uid', 'displayName', 'major', 'xp', 'weeklyXp', 'level',
+          'streakDays', 'avgScore', 'quizzesCompleted', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'displayName', 'major', 'xp', 'weeklyXp', 'level',
+          'streakDays', 'avgScore', 'quizzesCompleted', 'updatedAt'
+        ])
+        && isValidId(data.uid)
+        && data.uid == request.auth.uid
+        && isBoundedString(data.displayName, 1, 80)
+        && isBoundedString(data.major, 0, 80)
+        && data.xp is int && data.xp >= 0 && data.xp <= 10000000
+        && data.weeklyXp is int && data.weeklyXp >= 0 && data.weeklyXp <= 1000000
+        && data.level is int && data.level >= 1 && data.level <= 500
+        && data.streakDays is int && data.streakDays >= 0 && data.streakDays <= 5000
+        && data.avgScore is int && data.avgScore >= 0 && data.avgScore <= 100
+        && data.quizzesCompleted is int && data.quizzesCompleted >= 0 && data.quizzesCompleted <= 100000
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidQuizAttempt(data) {
+      return data.keys().hasAll([
+          'id', 'userId', 'subject', 'topic', 'difficulty', 'format', 'mode',
+          'modelId', 'totalQuestions', 'correctCount', 'scorePercent',
+          'xpEarned', 'durationSeconds', 'isBattle', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'userId', 'subject', 'topic', 'difficulty', 'format', 'mode',
+          'modelId', 'totalQuestions', 'correctCount', 'scorePercent',
+          'xpEarned', 'durationSeconds', 'isBattle', 'createdAt'
+        ])
+        && isValidId(data.id)
+        && isValidId(data.userId)
+        && data.userId == request.auth.uid
+        && isBoundedString(data.subject, 1, 100)
+        && isBoundedString(data.topic, 1, 120)
+        && (data.difficulty == 'Beginner' || data.difficulty == 'Intermediate' || data.difficulty == 'Advanced')
+        && isBoundedString(data.format, 1, 40)
+        && (data.mode == 'live' || data.mode == 'demo')
+        && isBoundedString(data.modelId, 1, 80)
+        && data.totalQuestions is int && data.totalQuestions >= 1 && data.totalQuestions <= 50
+        && data.correctCount is int && data.correctCount >= 0 && data.correctCount <= data.totalQuestions
+        && data.scorePercent is int && data.scorePercent >= 0 && data.scorePercent <= 100
+        && data.xpEarned is int && data.xpEarned >= 0 && data.xpEarned <= 5000
+        && data.durationSeconds is int && data.durationSeconds >= 0 && data.durationSeconds <= 14400
+        && data.isBattle is bool
+        && data.createdAt is timestamp;
+    }
+
+    function isValidTopicMastery(data) {
+      return data.keys().hasAll([
+          'id', 'userId', 'subject', 'topic', 'attempts', 'totalQuestions',
+          'totalCorrect', 'accuracyPercent', 'previousAccuracy',
+          'recommendedDifficulty', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'userId', 'subject', 'topic', 'attempts', 'totalQuestions',
+          'totalCorrect', 'accuracyPercent', 'previousAccuracy',
+          'recommendedDifficulty', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && isValidId(data.userId)
+        && data.userId == request.auth.uid
+        && isBoundedString(data.subject, 1, 100)
+        && isBoundedString(data.topic, 1, 120)
+        && data.attempts is int && data.attempts >= 1 && data.attempts <= 100000
+        && data.totalQuestions is int && data.totalQuestions >= 1 && data.totalQuestions <= 1000000
+        && data.totalCorrect is int && data.totalCorrect >= 0 && data.totalCorrect <= data.totalQuestions
+        && data.accuracyPercent is int && data.accuracyPercent >= 0 && data.accuracyPercent <= 100
+        && data.previousAccuracy is int && data.previousAccuracy >= 0 && data.previousAccuracy <= 100
+        && (data.recommendedDifficulty == 'Beginner' || data.recommendedDifficulty == 'Intermediate' || data.recommendedDifficulty == 'Advanced')
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCodingSubmission(data) {
+      return data.keys().hasAll([
+          'id', 'userId', 'problemTitle', 'topic', 'difficulty', 'language',
+          'code', 'mode', 'passedTests', 'totalTests', 'feedbackSummary',
+          'xpEarned', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'userId', 'problemTitle', 'topic', 'difficulty', 'language',
+          'code', 'mode', 'passedTests', 'totalTests', 'feedbackSummary',
+          'xpEarned', 'createdAt'
+        ])
+        && isValidId(data.id)
+        && isValidId(data.userId)
+        && data.userId == request.auth.uid
+        && isBoundedString(data.problemTitle, 1, 140)
+        && isBoundedString(data.topic, 1, 100)
+        && (data.difficulty == 'Beginner' || data.difficulty == 'Intermediate' || data.difficulty == 'Advanced')
+        && (data.language == 'Python' || data.language == 'C++' || data.language == 'Java')
+        && isBoundedString(data.code, 1, 12000)
+        && (data.mode == 'live' || data.mode == 'demo')
+        && data.passedTests is int && data.passedTests >= 0 && data.passedTests <= 50
+        && data.totalTests is int && data.totalTests >= 1 && data.totalTests <= 50
+        && isBoundedString(data.feedbackSummary, 0, 1200)
+        && data.xpEarned is int && data.xpEarned >= 0 && data.xpEarned <= 2000
+        && data.createdAt is timestamp;
+    }
+
+    function isValidCampusDoc(data) {
+      return data.keys().hasAll([
+          'id', 'title', 'category', 'content', 'sourceRef',
+          'uploadedBy', 'verified', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'title', 'category', 'content', 'sourceRef',
+          'uploadedBy', 'verified', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && isBoundedString(data.title, 1, 140)
+        && (
+          data.category == 'Facilities' ||
+          data.category == 'Academics' ||
+          data.category == 'Events' ||
+          data.category == 'Student Services' ||
+          data.category == 'Clubs' ||
+          data.category == 'Procedures'
+        )
+        && isBoundedString(data.content, 10, 6000)
+        && isBoundedString(data.sourceRef, 0, 200)
+        && isValidId(data.uploadedBy)
+        && data.uploadedBy == request.auth.uid
+        && data.verified is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidActivityEvent(data) {
+      return data.keys().hasAll([
+          'id', 'userId', 'type', 'title', 'detail', 'xpDelta', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'userId', 'type', 'title', 'detail', 'xpDelta', 'createdAt'
+        ])
+        && isValidId(data.id)
+        && isValidId(data.userId)
+        && data.userId == request.auth.uid
+        && (
+          data.type == 'quiz' ||
+          data.type == 'coding' ||
+          data.type == 'battle' ||
+          data.type == 'challenge' ||
+          data.type == 'badge'
+        )
+        && isBoundedString(data.title, 1, 140)
+        && isBoundedString(data.detail, 0, 240)
+        && data.xpDelta is int && data.xpDelta >= 0 && data.xpDelta <= 5000
+        && data.createdAt is timestamp;
+    }
+
+    // 1. Admin Registry (Read-only for self check; no client self-writes)
+    match /admins/{adminId} {
+      allow get: if isSignedIn() && isValidId(adminId) && request.auth.uid == adminId;
+      allow list, create, update, delete: if false;
+    }
+
+    // 2. Private Student Profiles (Strict PII Isolation)
+    match /userProfiles/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming())
+        && incoming().role == (isAdmin() ? incoming().role : 'student')
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && isValidUserProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() || (
+            isOwner(userId)
+            && incoming().role == existing().role
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'displayName', 'major', 'year', 'photoURL',
+              'xp', 'level', 'streakDays', 'longestStreak', 'lastActiveDate',
+              'completedChallenges', 'totalTimeMinutes', 'totalQuizzes',
+              'totalCorrectAnswers', 'totalAnsweredQuestions',
+              'earnedBadges', 'dailyChallengesCompleted', 'updatedAt'
+            ])
+          )
+        );
+      allow delete: if false;
+    }
+
+    // 3. Public Non-PII Leaderboard Rankings
+    match /leaderboard/{userId} {
+      allow get: if isSignedIn() && isValidId(userId);
+      allow list: if isSignedIn() && resource.data.xp is int;
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidLeaderboardEntry(incoming())
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidLeaderboardEntry(incoming())
+        && incoming().uid == existing().uid
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'major', 'xp', 'weeklyXp', 'level',
+          'streakDays', 'avgScore', 'quizzesCompleted', 'updatedAt'
+        ]);
+      allow delete: if isAdmin();
+    }
+
+    // 4. Quiz Attempts (Immutable Owner History)
+    match /quizAttempts/{attemptId} {
+      allow get: if isSignedIn() && isValidId(attemptId) && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(attemptId)
+        && isValidQuizAttempt(incoming())
+        && incoming().id == attemptId
+        && incoming().createdAt == request.time;
+      allow update, delete: if false;
+    }
+
+    // 5. Adaptive Topic Mastery
+    match /topicMastery/{masteryId} {
+      allow get: if isSignedIn() && isValidId(masteryId) && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(masteryId)
+        && isValidTopicMastery(incoming())
+        && incoming().id == masteryId
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(masteryId)
+        && isValidTopicMastery(incoming())
+        && existing().userId == request.auth.uid
+        && incoming().userId == existing().userId
+        && incoming().id == existing().id
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'attempts', 'totalQuestions', 'totalCorrect', 'accuracyPercent',
+          'previousAccuracy', 'recommendedDifficulty', 'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    // 6. Coding Submissions (Immutable Owner History)
+    match /codingSubmissions/{submissionId} {
+      allow get: if isSignedIn() && isValidId(submissionId) && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(submissionId)
+        && isValidCodingSubmission(incoming())
+        && incoming().id == submissionId
+        && incoming().createdAt == request.time;
+      allow update, delete: if false;
+    }
+
+    // 7. Verified Campus Knowledge Base (Admin Managed, Student Readable)
+    match /campusDocs/{docId} {
+      allow get: if isSignedIn() && isValidId(docId) && (existing().verified == true || isAdmin());
+      allow list: if isSignedIn() && (resource.data.verified == true || isAdmin());
+      allow create: if isAdmin()
+        && isValidId(docId)
+        && isValidCampusDoc(incoming())
+        && incoming().id == docId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(docId)
+        && isValidCampusDoc(incoming())
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'category', 'content', 'sourceRef', 'verified', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(docId);
+    }
+
+    // 8. Activity Feed (Immutable Owner History)
+    match /activityEvents/{eventId} {
+      allow get: if isSignedIn() && isValidId(eventId) && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(eventId)
+        && isValidActivityEvent(incoming())
+        && incoming().id == eventId
+        && incoming().createdAt == request.time;
+      allow update, delete: if false;
+    }
+  }
+}

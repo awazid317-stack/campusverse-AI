@@ -1,0 +1,6 @@
+{
+  "name": "CAMPUSVERSE AI",
+  "description": "Learn Smarter. Compete Better. Grow Together. An intelligent student learning ecosystem powered by Gemma 4 with adaptive exams, coding lab, grounded campus assistant, analytics, and gamified leaderboards.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
